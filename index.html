@@ -3,99 +3,116 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VOTRE NOM 2027 – Le Calendrier des 365 possibles</title>
+<title>VOTRE NOM 2027 – Les 365 possibles</title>
 <style>
-  body{margin:0;font-family:Georgia,serif;background:#0f1226;color:#fff;
-       display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center}
-  .card{max-width:520px;padding:32px}
-  h1{font-size:1.6rem;margin:0 0 4px} small{opacity:.6}
-  input,button{font-size:1rem;padding:10px 14px;border-radius:8px;border:0;margin:6px}
-  button{background:#ffcc4d;cursor:pointer;font-weight:bold}
-  #type{color:#ffcc4d;text-transform:uppercase;letter-spacing:2px;font-size:.8rem;margin-top:28px}
-  #text{font-size:1.5rem;margin:12px 0 24px;line-height:1.4}
-  #date{opacity:.7}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Georgia,serif;color:#fff;overflow-x:hidden;
+  background:linear-gradient(135deg,#0f1226,#2b1055,#7597de);background-size:300% 300%;
+  animation:bg 14s ease infinite;display:flex;align-items:center;justify-content:center;text-align:center}
+@keyframes bg{0%{background-position:0 50%}50%{background-position:100% 50%}100%{background-position:0 50%}}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:560px;width:100%;padding:24px}
+h1{margin:0;font-size:2rem;letter-spacing:1px;text-shadow:0 0 20px var(--c,#ffcc4d)}
+.sub{opacity:.7;margin-bottom:10px}
+#count{font-size:1rem;color:var(--c,#ffcc4d);margin:6px 0 16px;font-family:monospace}
+input,button{font-size:1rem;padding:12px 16px;border-radius:12px;border:0;margin:4px}
+input{width:60%}
+button{background:var(--c,#ffcc4d);color:#111;font-weight:bold;cursor:pointer;transition:transform .15s}
+button:hover{transform:scale(1.1) rotate(-2deg)}
+.card{margin-top:22px;padding:28px;border-radius:20px;background:rgba(255,255,255,.1);
+  backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.25);min-height:200px;
+  box-shadow:0 0 40px var(--c,#ffcc4d);perspective:800px}
+.flip{animation:flip .8s ease}
+@keyframes flip{0%{transform:rotateY(90deg);opacity:0}100%{transform:rotateY(0);opacity:1}}
+#date{opacity:.8;font-size:.9rem}
+#type{color:var(--c,#ffcc4d);text-transform:uppercase;letter-spacing:4px;font-size:.85rem;margin:14px 0 8px}
+#text{font-size:1.5rem;line-height:1.4;min-height:90px}
 </style>
 </head>
 <body>
-<div class="card">
-  <h1>Le Calendrier des 365 possibles</h1>
-  <small>par VOTRE NOM · 2027</small><br><br>
+<canvas id="fx"></canvas>
+<div class="wrap">
+  <h1>Les 365 possibles</h1>
+  <div class="sub">par VOTRE NOM · 2027</div>
+  <div id="count"></div>
   <input id="name" placeholder="Ton prénom">
-  <button id="open" >Ouvrir</button>
+  <button id="open">Ouvrir ✨</button>
   <div>
-    <button id="prev">←</button>
-    <button id="next" >→</button>
-    <button id="share" >Partager</button>
+    <button id="prev">←</button><button id="today">Aujourd'hui</button>
+    <button id="next">→</button><button id="rand">🎲</button><button id="share">Partager</button>
   </div>
-  <div id="date"></div>
-  <div id="type"></div>
-  <div id="text"></div>
+  <div class="card" id="card">
+    <div id="date"></div><div id="type"></div><div id="text"></div>
+  </div>
 </div>
 <script>
-const types = {
-  "Intention": [
-    "Aujourd'hui, j'avance avec {x}.",
-    "Je choisis {x} plutôt que la peur.",
-    "Je m'autorise {x}, sans m'excuser."
-  ],
-  "Défi": [
-    "Offre {x} à quelqu'un avant ce soir.",
-    "Pendant 10 minutes, pratique {x}.",
-    "Écris trois lignes sur {x}."
-  ],
-  "Phrase": [
-    "{X} commence souvent là où on ne l'attend pas.",
-    "Un petit geste de {x} peut changer toute une journée.",
-    "{X} n'a pas besoin d'être parfait pour compter."
-  ]
+const $=id=>document.getElementById(id);
+const types={
+ "Intention":["Aujourd'hui, j'avance avec {x}.","Je choisis {x} plutôt que la peur.","Je m'autorise {x}, sans m'excuser.","Ce jour est à moi : je le vis avec {x}."],
+ "Défi":["Offre {x} à quelqu'un avant ce soir.","Pendant 10 minutes, pratique {x}.","Écris trois lignes sur {x}.","Fais une chose folle avec {x}, juste une."],
+ "Phrase":["{X} commence souvent là où on ne l'attend pas.","Un petit geste de {x} peut changer toute une journée.","{X} n'a pas besoin d'être parfait pour compter.","Les grandes choses naissent de {x}."]
 };
-const mots = ["la curiosité","la douceur","l'audace","la patience","la gratitude",
-  "la créativité","la simplicité","le courage","la bienveillance","la lenteur",
-  "l'humour","la clarté","la générosité","la confiance","l'écoute","la joie"];
+const mots=["la curiosité","la douceur","l'audace","la patience","la gratitude","la créativité","la simplicité","le courage","la bienveillance","la lenteur","l'humour","la clarté","la générosité","la confiance","l'écoute","la joie","la folie","l'élan"];
+const couleurs=["#4dd0ff","#ff7eb6","#7dff9b","#ffd24d","#ff9d4d","#c58bff","#4dffd8","#ff6b6b","#ffe14d","#ff8a4d","#9db4ff","#ff4d6d"];
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const rng=seed=>()=>{seed=(Math.imul(seed^(seed>>>15),2246822507)+0x9e3779b9)>>>0;return seed/4294967296};
+let day=0,timer;
 
-function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
-function rng(seed){return()=>{seed=Math.imul(seed^seed>>>15,2246822507)>>>0;return seed/4294967296}}
-
-const start = new Date(2027,0,1);
-let day = 0;
-
-function dayOfYear(d){return Math.min(364,Math.max(0,Math.floor((d-start)/864e5)))}
-function init(){
-  const now = new Date();
-  day = now.getFullYear()===2027 ? dayOfYear(now) : 0;
-  const p = new URLSearchParams(location.search);
-  if(p.get("n")) document.getElementById("name").value = p.get("n");
-  render();
+function render(boom){
+  const name=($("name").value||"toi").trim().toLowerCase();
+  const r=rng(hash(name+"|"+day));
+  const k=Object.keys(types)[Math.floor(r()*3)];
+  const t=types[k][Math.floor(r()*4)];
+  const m=mots[Math.floor(r()*mots.length)];
+  const txt=t.replace("{x}",m).replace("{X}",m[0].toUpperCase()+m.slice(1));
+  const d=new Date(2027,0,1+day);
+  document.documentElement.style.setProperty("--c",couleurs[d.getMonth()]);
+  $("date").textContent=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  $("type").textContent=k;
+  const card=$("card");card.classList.remove("flip");void card.offsetWidth;card.classList.add("flip");
+  clearInterval(timer);$("text").textContent="";let i=0;
+  timer=setInterval(()=>{$("text").textContent=txt.slice(0,++i);if(i>=txt.length)clearInterval(timer)},35);
+  if(boom){for(let j=0;j<4;j++)setTimeout(()=>firework(Math.random()*innerWidth,Math.random()*innerHeight*.6),j*250)}
 }
-function render(){
-  const name = (document.getElementById("name").value||"toi").trim().toLowerCase();
-  const r = rng(hash(name+"|"+day));
-  const keys = Object.keys(types), k = keys[Math.floor(r()*3)];
-  const tpl = types[k][Math.floor(r()*3)];
-  const m = mots[Math.floor(r()*mots.length)];
-  const txt = tpl.replace("{x}",m).replace("{X}",m[0].toUpperCase()+m.slice(1));
-  const d = new Date(2027,0,1+day);
-  document.getElementById("date").textContent =
-    d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-  document.getElementById("type").textContent = k;
-  document.getElementById("text").textContent = txt;
+function move(n){day=(day+n+365)%365;render(true)}
+function countdown(){
+  const diff=new Date(2027,0,1)-new Date();
+  if(diff<=0){$("count").textContent="🎆 2027 est là !";return}
+  const d=Math.floor(diff/864e5),h=Math.floor(diff/36e5)%24,m=Math.floor(diff/6e4)%60,s=Math.floor(diff/1e3)%60;
+  $("count").textContent=`2027 dans ${d}j ${h}h ${m}m ${s}s`;
 }
-function go(){render()}
-    function move(n){day=(day+n+365)%365;render()}
 function share(){
-  const n = encodeURIComponent(document.getElementById("name").value);
-  const url = location.origin+location.pathname+"?n="+n;
-  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
-    .then(()=>alert("Lien copié !"))
-    .catch(()=>prompt("Copie ce lien :",url));
+  const url=location.origin+location.pathname+"?n="+encodeURIComponent($("name").value);
+  (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject())
+   .then(()=>alert("Lien copié !")).catch(()=>prompt("Copie ce lien :",url));
 }
+const cv=$("fx"),ctx=cv.getContext("2d");let P=[];
+function size(){cv.width=innerWidth;cv.height=innerHeight}
+addEventListener("resize",size);size();
+function firework(x,y){
+  const col=getComputedStyle(document.documentElement).getPropertyValue("--c")||"#ffcc4d";
+  for(let i=0;i<70;i++){const a=Math.random()*6.283,s=Math.random()*5+1;
+    P.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,c:Math.random()<.5?col:`hsl(${Math.random()*360},100%,65%)`})}
+}
+(function loop(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  P=P.filter(p=>p.l>0);
+  for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.l-=.013;
+    ctx.globalAlpha=Math.max(p.l,0);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,6.283);ctx.fill()}
+  requestAnimationFrame(loop);
+})();
+addEventListener("click",e=>{if(e.target.tagName!=="INPUT")firework(e.clientX,e.clientY)});
+
 document.addEventListener("DOMContentLoaded",()=>{
-  document.getElementById("open").addEventListener("click",render);
-  document.getElementById("prev").addEventListener("click",()=>move(-1));
-  document.getElementById("next").addEventListener("click",()=>move(1));
-  document.getElementById("share").addEventListener("click",share);
-  document.getElementById("name").addEventListener("keydown",e=>{if(e.key==="Enter")render()});
-  init();
+  const n=new Date();day=n.getFullYear()===2027?Math.min(364,Math.floor((n-new Date(2027,0,1))/864e5)):0;
+  const q=new URLSearchParams(location.search).get("n");if(q)$("name").value=q;
+  $("open").onclick=()=>render(true);
+  $("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);
+  $("rand").onclick=()=>{day=Math.floor(Math.random()*365);render(true)};
+  $("today").onclick=()=>{day=n.getFullYear()===2027?Math.min(364,Math.floor((new Date()-new Date(2027,0,1))/864e5)):0;render(true)};
+  $("share").onclick=share;
+  $("name").addEventListener("keydown",e=>{if(e.key==="Enter")render(true)});
+  setInterval(countdown,1000);countdown();render(true);
 });
 </script>
 </body>
