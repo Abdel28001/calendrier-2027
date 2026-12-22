@@ -21,11 +21,11 @@
   <h1>Le Calendrier des 365 possibles</h1>
   <small>par VOTRE NOM · 2027</small><br><br>
   <input id="name" placeholder="Ton prénom">
-  <button onclick="go()">Ouvrir</button>
+  <button id="open" onclick="go()">Ouvrir</button>
   <div>
-    <button onclick="move(-1)">←</button>
-    <button onclick="move(1)">→</button>
-    <button onclick="share()">Partager</button>
+    <button id="prev" onclick="move(-1)">←</button>
+    <button id="next" onclick="move(1)">→</button>
+    <button id="share" onclick="share()">Partager</button>
   </div>
   <div id="date"></div>
   <div id="type"></div>
@@ -81,13 +81,22 @@ function render(){
   document.getElementById("text").textContent = txt;
 }
 function go(){render()}
-function move(n){day=(day+n+365)%365;render()}
+    function move(n){day=(day+n+365)%365;render()}
 function share(){
   const n = encodeURIComponent(document.getElementById("name").value);
   const url = location.origin+location.pathname+"?n="+n;
-  navigator.clipboard.writeText(url).then(()=>alert("Lien copié !"));
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
+    .then(()=>alert("Lien copié !"))
+    .catch(()=>prompt("Copie ce lien :",url));
 }
-init();
+document.addEventListener("DOMContentLoaded",()=>{
+  document.getElementById("open").addEventListener("click",render);
+  document.getElementById("prev").addEventListener("click",()=>move(-1));
+  document.getElementById("next").addEventListener("click",()=>move(1));
+  document.getElementById("share").addEventListener("click",share);
+  document.getElementById("name").addEventListener("keydown",e=>{if(e.key==="Enter")render()});
+  init();
+});
 </script>
 </body>
 </html>
