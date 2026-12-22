@@ -1,0 +1,12 @@
+{
+  "name": "Les 365 possibles",
+  "short_name": "365 possibles",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1226",
+  "theme_color": "#0f1226",
+  "icons": [
+    {"src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%232b1055'/%3E%3Ctext x='50' y='65' font-size='50' text-anchor='middle' fill='%23ffd24d'%3E365%3C/text%3E%3C/svg%3E",
+     "sizes": "512x512", "type": "image/svg+xml"}
+  ]
+}
