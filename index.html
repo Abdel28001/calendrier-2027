@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOTRE NOM 2027 – Le Calendrier des 365 possibles</title>
+<style>
+  body{margin:0;font-family:Georgia,serif;background:#0f1226;color:#fff;
+       display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center}
+  .card{max-width:520px;padding:32px}
+  h1{font-size:1.6rem;margin:0 0 4px} small{opacity:.6}
+  input,button{font-size:1rem;padding:10px 14px;border-radius:8px;border:0;margin:6px}
+  button{background:#ffcc4d;cursor:pointer;font-weight:bold}
+  #type{color:#ffcc4d;text-transform:uppercase;letter-spacing:2px;font-size:.8rem;margin-top:28px}
+  #text{font-size:1.5rem;margin:12px 0 24px;line-height:1.4}
+  #date{opacity:.7}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Le Calendrier des 365 possibles</h1>
+  <small>par VOTRE NOM · 2027</small><br><br>
+  <input id="name" placeholder="Ton prénom">
+  <button onclick="go()">Ouvrir</button>
+  <div>
+    <button onclick="move(-1)">←</button>
+    <button onclick="move(1)">→</button>
+    <button onclick="share()">Partager</button>
+  </div>
+  <div id="date"></div>
+  <div id="type"></div>
+  <div id="text"></div>
+</div>
+<script>
+const types = {
+  "Intention": [
+    "Aujourd'hui, j'avance avec {x}.",
+    "Je choisis {x} plutôt que la peur.",
+    "Je m'autorise {x}, sans m'excuser."
+  ],
+  "Défi": [
+    "Offre {x} à quelqu'un avant ce soir.",
+    "Pendant 10 minutes, pratique {x}.",
+    "Écris trois lignes sur {x}."
+  ],
+  "Phrase": [
+    "{X} commence souvent là où on ne l'attend pas.",
+    "Un petit geste de {x} peut changer toute une journée.",
+    "{X} n'a pas besoin d'être parfait pour compter."
+  ]
+};
+const mots = ["la curiosité","la douceur","l'audace","la patience","la gratitude",
+  "la créativité","la simplicité","le courage","la bienveillance","la lenteur",
+  "l'humour","la clarté","la générosité","la confiance","l'écoute","la joie"];
+
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){return()=>{seed=Math.imul(seed^seed>>>15,2246822507)>>>0;return seed/4294967296}}
+
+const start = new Date(2027,0,1);
+let day = 0;
+
+function dayOfYear(d){return Math.min(364,Math.max(0,Math.floor((d-start)/864e5)))}
+function init(){
+  const now = new Date();
+  day = now.getFullYear()===2027 ? dayOfYear(now) : 0;
+  const p = new URLSearchParams(location.search);
+  if(p.get("n")) document.getElementById("name").value = p.get("n");
+  render();
+}
+function render(){
+  const name = (document.getElementById("name").value||"toi").trim().toLowerCase();
+  const r = rng(hash(name+"|"+day));
+  const keys = Object.keys(types), k = keys[Math.floor(r()*3)];
+  const tpl = types[k][Math.floor(r()*3)];
+  const m = mots[Math.floor(r()*mots.length)];
+  const txt = tpl.replace("{x}",m).replace("{X}",m[0].toUpperCase()+m.slice(1));
+  const d = new Date(2027,0,1+day);
+  document.getElementById("date").textContent =
+    d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  document.getElementById("type").textContent = k;
+  document.getElementById("text").textContent = txt;
+}
+function go(){render()}
+function move(n){day=(day+n+365)%365;render()}
+function share(){
+  const n = encodeURIComponent(document.getElementById("name").value);
+  const url = location.origin+location.pathname+"?n="+n;
+  navigator.clipboard.writeText(url).then(()=>alert("Lien copié !"));
+}
+init();
+</script>
+</body>
+</html>
