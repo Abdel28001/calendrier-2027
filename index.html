@@ -42,13 +42,21 @@ button.done{background:#7dff9b}
 .sec{margin-top:22px;text-align:left}
 .sec h3{margin:0 0 6px;color:var(--c)}
 .fav{font-size:.95rem;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+ .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.kpi{background:rgba(255,255,255,.12);border-radius:14px;padding:12px}
+.kpi b{display:block;font-size:1.6rem;color:var(--c)}
+.mrow{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:.85rem}
+.mrow span:first-child{width:38px}
+.mbar{flex:1;height:14px;background:rgba(255,255,255,.12);border-radius:8px;overflow:hidden}
+.mbar i{display:block;height:100%;background:var(--c);width:0;transition:width .8s}
+.mrow span:last-child{width:62px;text-align:right}
 </style>
 </head>
 <body>
 <canvas id="fx"></canvas>
 <div class="wrap">
  <h1>Les 365 possibles</h1>
- <div class="sub">par VOTRE NOM · 2027</div>
+ <div class="sub">FEMI · 2027</div>
  <div id="count" class="pill"></div>
 
  <div id="login">
@@ -214,6 +222,94 @@ document.addEventListener("DOMContentLoaded",()=>{
   addEventListener("click",e=>{if(!["INPUT","TEXTAREA"].includes(e.target.tagName))fw(e.clientX,e.clientY)});
   setInterval(countdown,1000);countdown();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+});
+</script>
+
+ <script>
+const MOIS=["Jan","Fév","Mar","Avr","Mai","Juin","Juil","Août","Sep","Oct","Nov","Déc"];
+const JOURS=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
+
+/* ---------- Tableau de bord ---------- */
+function renderDash(){
+  const t=nowIdx(), el=document.getElementById("dash"); if(!el)return;
+  const last=t<0?-1:t;
+  let best=0,cur=0;
+  for(let i=0;i<=last;i++){if(LS.done[i]){cur++;best=Math.max(best,cur)}else cur=0}
+  const m=Array.from({length:12},()=>({done:0,tot:0}));
+  const wd=Array(7).fill(0);
+  for(let i=0;i<365;i++){
+    const d=new Date(YEAR,0,1+i), mo=d.getMonth();
+    if(i<=last){m[mo].tot++; if(LS.done[i]){m[mo].done++; wd[d.getDay()]++}}
+  }
+  const total=Object.keys(LS.done).length;
+  const rate=last>=0?Math.round(total/(last+1)*100):0;
+  const bestMonth=m.reduce((b,x,i)=>x.done>m[b].done?i:b,0);
+  const bestWd=wd.indexOf(Math.max(...wd));
+  const notes=Object.values(LS.notes).filter(Boolean).length;
+  el.innerHTML=`
+   <div class="kpis">
+    <div class="kpi"><b>${rate}%</b>de régularité</div>
+    <div class="kpi"><b>${best} j</b>meilleure série</div>
+    <div class="kpi"><b>${total?MOIS[bestMonth]:"–"}</b>meilleur mois</div>
+    <div class="kpi"><b>${total?JOURS[bestWd]:"–"}</b>jour le plus actif</div>
+    <div class="kpi"><b>${notes}</b>notes de journal</div>
+    <div class="kpi"><b>${Object.keys(LS.favs).length}</b>favoris</div>
+   </div>`+m.map((x,i)=>{
+     const p=x.tot?Math.round(x.done/x.tot*100):0;
+     return `<div class="mrow"><span>${MOIS[i]}</span><div class="mbar"><i style="width:${p}%"></i></div><span>${x.done}/${x.tot||new Date(YEAR,i+1,0).getDate()}</span></div>`}).join("");
+}
+const _rs=renderStats;
+renderStats=function(){_rs();renderDash()};
+
+/* ---------- Rappels ---------- */
+LS.remind=LS.remind||{on:false,time:"08:00",last:""};
+const pad=n=>String(n).padStart(2,"0");
+const todayKey=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+
+async function notify(){
+  const i=Math.max(0,nowIdx()), c=content(i);
+  const reg=await navigator.serviceWorker.ready;
+  reg.showNotification("✨ Ton possible du jour",{body:c.k+" : "+c.txt,tag:"daily",renotify:true});
+  LS.remind.last=todayKey();save();
+}
+function checkReminder(){
+  const r=LS.remind;
+  if(!r.on||Notification.permission!=="granted")return;
+  const t=nowIdx(); if(t<0||LS.done[t]||r.last===todayKey())return;
+  const n=new Date();
+  if(pad(n.getHours())+":"+pad(n.getMinutes())>=r.time)notify();
+}
+async function enableReminder(){
+  const msg=document.getElementById("rmsg");
+  if(!("Notification" in window)){msg.textContent="Ce navigateur ne gère pas les notifications. Utilise « Rappel agenda ».";return}
+  const p=await Notification.requestPermission();
+  if(p!=="granted"){msg.textContent="Notifications refusées. Autorise-les dans les réglages du navigateur, ou utilise « Rappel agenda ».";return}
+  LS.remind={on:true,time:document.getElementById("rtime").value||"08:00",last:""};save();
+  try{const reg=await navigator.serviceWorker.ready;
+      if(reg.periodicSync)await reg.periodicSync.register("daily",{minInterval:12*3600*1000})}catch(e){}
+  msg.textContent="✅ Rappel activé à "+LS.remind.time+" (quand l'appli est ouverte ou installée).";
+  checkReminder();
+}
+function downloadICS(){
+  const [h,mi]=(document.getElementById("rtime").value||"08:00").split(":");
+  const url=location.origin+location.pathname;
+  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//365 possibles//FR","BEGIN:VEVENT",
+   "UID:365possibles-"+YEAR+"@local","DTSTAMP:"+YEAR+"0101T000000Z",
+   "DTSTART:"+YEAR+"0101T"+h+mi+"00","DURATION:PT10M","RRULE:FREQ=DAILY;COUNT=365",
+   "SUMMARY:✨ Mon possible du jour","DESCRIPTION:Ouvre ton calendrier : "+url,"URL:"+url,
+   "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Ton possible du jour t'attend","TRIGGER:PT0S","END:VALARM",
+   "END:VEVENT","END:VCALENDAR"];
+  const b=new Blob([L.join("\r\n")],{type:"text/calendar"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="365-possibles.ics";a.click();
+}
+document.addEventListener("DOMContentLoaded",()=>{
+  document.getElementById("rtime").value=LS.remind.time;
+  document.getElementById("rsave").onclick=enableReminder;
+  document.getElementById("roff").onclick=()=>{LS.remind.on=false;save();document.getElementById("rmsg").textContent="Rappel coupé."};
+  document.getElementById("ics").onclick=downloadICS;
+  if(LS.remind.on)document.getElementById("rmsg").textContent="🔔 Rappel actif à "+LS.remind.time;
+  setInterval(checkReminder,30000);setTimeout(checkReminder,3000);
+  renderDash();
 });
 </script>
 </body>
